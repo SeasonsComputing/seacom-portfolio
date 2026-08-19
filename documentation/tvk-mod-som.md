@@ -1,5 +1,8 @@
 # Model of Development with AI Coding (v3/Swarm)
 
+> **Status:** Exploratory, February 2026. Not in force. Retained as a design record.
+> Phase 4 — integrating independently certified work packages into a coherent whole — remains an open problem.
+
 ## 1. Introduction
 
 This document defines the **v3.0 operational model** for large-scale, distributed software development. It evolves the v2.0 closed-loop system into a parallelized orchestration framework, enabling a single **Chief Architect** to command a **Swarm** of AI agents with the precision of a high-fidelity assembly line.
@@ -77,4 +80,4 @@ To prevent entropy in a swarm, the following rules are added to the **Governance
 3. **Validation is Scalable:** The ratio of Critics to Coders is always 1:1.
 4. **The Human is the Filter:** The Chief Architect acts as the high-pass filter, only engaging with "Certified Architecture" produced by the swarm.
 
-**End of mod-v3.md**
+_End of Model of Development with AI Coding (v3/Swarm) Document_

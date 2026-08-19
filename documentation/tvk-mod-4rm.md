@@ -1,5 +1,8 @@
 # Model of Development with AI Coding (Critic)
 
+> **Status:** Exploratory, February 2026. Retained as a design record.
+> The adversarial audit described here is realized in the Three-Role Model as executable guards and checks under CONSTITUTION §9 — negative authority, mechanically enforced — rather than as a fourth agent.
+
 ## 1. Introduction
 
 This document defines the **operational model** for software development using AI tools. It establishes a closed-loop system of development by introducing an adversarial **Critic** role to verify that mechanical execution never deviates from architectural intent.
@@ -54,8 +57,6 @@ This document defines the **operational model** for software development using A
 ## 3. The Closed-Loop Workflow Phase
 
 Work proceeds in a loop that ensures the Chief Architect only reviews code that is mathematically and logically compliant with the specs.
-
-[Image of a closed-loop control system diagram]
 
 1. **Phase A: Design & Lock** (Human + Architect AI) → Result: Updated Docs + Execution Prompt.
 2. **Phase B: Execution** (Coding Engine) → Result: Code Artifacts.

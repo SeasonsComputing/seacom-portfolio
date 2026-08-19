@@ -1,8 +1,8 @@
-# Model of Development with AI Coding (2.0)
+# Model of Development with AI Coding (2.1)
 
 - Source: [tvk-mod-3rm.md](documentation/tvk-mod-3rm.md)
-- Version: 2.0
-- Published: 2026 June 7th
+- Version: 2.1
+- Published: 2026 August 18th
 - Author: Ted V. Kremer
 
 ## 1. Purpose
@@ -13,9 +13,11 @@ This is a human-first methodology document.
 
 It explains how and why the operating model works. Mechanical enforcement belongs in CONSTITUTION.md, AGENTS.md, architecture documents, style guides, guard scripts, and project checks.
 
+Its relationship to the Constitution is that of the Federalist Papers to the document they argued for: this is the reasoning, not the law. The Constitution stands on its own and requires nothing here to be applied.
+
 ## 2. Prologue
 
-The original Three-Role Model was created during the foundational phase of a substantive greenfield system, when the primary risks were architectural drift, domain corruption, premature abstraction, persistence mistakes, context loss, and uncontrolled AI code generation. 
+The original Three-Role Model was created during the foundational phase of a substantive greenfield system, when the primary risks were architectural drift, domain corruption, premature abstraction, persistence mistakes, context loss, and uncontrolled AI code generation.
 
 That model worked.
 
@@ -119,11 +121,11 @@ Prompt precision may relax. Production authorization may not.
 
 This model refines the reasoning role into layers.
 
-| Reasoning             | Role                                 |
-|-----------------------|--------------------------------------|
-| Strategic reasoning   | Chief Architect + AI Architect       |
-| Tactical reasoning    | Chief Architect + AI Coding Engine   |
-| Mechanical execution  | AI Coding Engine                     |
+| Reasoning            | Role                               |
+| -------------------- | ---------------------------------- |
+| Strategic reasoning  | Chief Architect + AI Architect     |
+| Tactical reasoning   | Chief Architect + AI Coding Engine |
+| Mechanical execution | AI Coding Engine                   |
 
 This is the central evolution.
 
@@ -210,7 +212,7 @@ The AI Architect is a design partner, second inner monologue, agenda lead, trade
 
 **Authority:**
 
-- Propositional only. 
+- Propositional only.
 - No unilateral decision-making.
 
 **Primary reasoning mode:**
@@ -263,12 +265,12 @@ The AI Coding Engine is an implementation partner inside approved boundaries. It
 
 It may not reason authoritatively about architecture, domain meaning, persistence semantics, or irreversible decisions.
 
-**Authority:** 
+**Authority:**
 
-- None. 
+- None.
 - Production authority is granted only by the Chief Architect for an approved scope.
 
-**Primary reasoning modes:** 
+**Primary reasoning modes:**
 
 - Tactical reasoning and mechanical execution.
 
@@ -807,10 +809,13 @@ Architecture, domain meaning, and governance are authoritative.
 2. Domain model documents
 3. Architecture documents
 4. UX/design-language documents
-5. DevOps documents
-6. Style guide
-7. Agent instructions
-8. Code examples
+5. Style guide
+6. Agent instructions
+7. Code examples
+
+This document is not a tier in that hierarchy. It is the reasoning from which the hierarchy derives; the Constitution is the authority. Where the two differ, the Constitution governs.
+
+Operational concerns — deployment, environments, tooling — are architecture documents. They are a facet of architecture, not a tier beside it.
 
 The exact hierarchy may be refined by the active Constitution and architecture authority chain.
 
@@ -955,11 +960,11 @@ The Three-Role Model preserves the original authority model while adapting to mo
 
 **The operational model is:**
 
-| Reasoning             | Role                                 |
-|-----------------------|--------------------------------------|
-| Strategic reasoning   | Chief Architect + AI Architect       |
-| Tactical reasoning    | Chief Architect + AI Coding Engine   |
-| Mechanical execution  | AI Coding Engine                     |
+| Reasoning            | Role                               |
+| -------------------- | ---------------------------------- |
+| Strategic reasoning  | Chief Architect + AI Architect     |
+| Tactical reasoning   | Chief Architect + AI Coding Engine |
+| Mechanical execution | AI Coding Engine                   |
 
 **The core rule is:**
 
@@ -968,4 +973,14 @@ The Three-Role Model preserves the original authority model while adapting to mo
 
 The model succeeds when AI tools increase leverage without acquiring unauthorized control over architecture, domain meaning, persistence, or project assets.
 
-__End of Model of Development with AI Coding (2.0) Document_
+## 13. Amendment Record
+
+Each published version supersedes the one before it. This document always resolves to the most recent version; prior versions remain available at the archived names below.
+
+| Version | Published        | Archived as                                                            | Change                                                                                                                                                                                                   |
+| ------- | ---------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2.1     | 2026 August 18th | current                                                                | §9.1 hierarchy reduced from eight entries to seven. DevOps documents removed as a tier; operational concerns are a facet of architecture. Style guide, agent instructions, and code examples renumbered. §1 and §9.1 state explicitly that this document is not a tier in the hierarchy it defines. |
+| 2.0     | 2026 June 7th    | [tvk-mod-3rm-v2-0.md](markdown.html?documentation/tvk-mod-3rm-v2-0.md) | Restructured from eleven sections to twelve. Added §1 Purpose, §2 Prologue, and §4 Reasoning and Authority — separating shared reasoning from unshared authority — plus §5 Operating Modes and §6 Production Authorization. Removed Common Anti-Patterns, Practical Examples, and Future Evolution. §10 reframed from "Managing AI Tool Limitations" to "Managing AI Tool Capabilities". §9.1 hierarchy generalized from six named files to eight document classes.                                                                                                                                                                     |
+| 1.0     | 2026 February 8th | [tvk-mod-3rm-v1.md](markdown.html?documentation/tvk-mod-3rm-v1.md)     | Initial version.                                                                                                                                                                     |
+
+_End of Model of Development with AI Coding (2.1) Document_
