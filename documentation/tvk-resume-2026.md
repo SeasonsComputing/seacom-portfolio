@@ -6,11 +6,9 @@ I began my professional journey in 1981, writing accounting software on the TRS-
 
 Over four decades as a serial entrepreneur of venture-backed and bootstrapped startups, I've led technology for half-a-dozen companies, authored novel innovations awarded patent protection and navigated successful liquidity events. As a technical founder I've executed and evolved a principal founder's vision as if it were my own. I'm hands-on across the SDLC — from R&D, architecture and code to customer acceptance and feedback.
 
-I'm an early adopter of most software paradigm shifts of the last 30 years — from object-oriented/dynamic/functional programming and OSS to cloud computing/SaaS/IaaS, distributed processing, machine learning and NLP. Throughout, I've remained committed to the first principles of agile guarantees, disciplined engineering and best practices.
+I'm an early adopter of most software paradigm shifts of the last 30 years — from object-oriented/dynamic/functional programming and OSS to cloud computing/SaaS/IaaS, distributed processing, machine learning and natural language processing. Throughout, I've remained committed to the first principles of agile guarantees, disciplined engineering and best practices.
 
 I've established a [Model of Development with AI Coding](markdown.html?documentation/tvk-mod-3rm.md) and [CONSTITUTION](markdown.html?documentation/CONSTITUTION.md) in support of applied AI for software construction; and employ AI coding across the entire SDLC and full development stack: imagining, planning and architecture through development, deployment and evolution.
-
-This model of development evolved from necessity, through trial and error, while immersing AI coding. AI coding is constantly evolving and so too is this [model of development](markdown.html?documentation/tvk-mod-1st.md).
 
 ## 1. Contact
 
@@ -158,7 +156,7 @@ offline-capable PWA field workflows mobile application; web applications for adm
 
 - Applied AI as a first-class engineering tool to produce a well-documented architecture and domain model, codified in a shared domain SDK and realized through three focused applications, deployed on Netlify and Supabase for scalable operations.
 - Leveraged AI to compress a typical four-person, six-to-eight-month effort into a single-engineer delivery completed in half the time, while maintaining a durable architecture aligned with agile guarantees, disciplined engineering, and established best practices.
-- Established a [three-role model of development](markdown.html?documentation/tvk-mod-3rm.md) and [CONSTITUTION.md](markdown.html?documentation/CONSTITUTION.md) in support of applied AI for software construction. 
+- Established a [three-role model of development](markdown.html?documentation/tvk-mod-3rm.md) and [CONSTITUTION.md](markdown.html?documentation/CONSTITUTION.md) in support of applied AI for software construction.
 
 ### 4.2 Seasons Computing (2014-2018, 2024-2025)
 
@@ -610,35 +608,35 @@ Sophisticated meta-model, schemas & instances, with scripting such that propriet
 
 ### 5.2 Career Philosophy
 
-Dedicated to building the best possible products, teams, and companies. 
+Dedicated to building the best possible products, teams, and companies.
 
 Always curious. Always learning. Servant leadership. Guided by essential first principles.
 
-- **Agile guarantees, disciplined engineering, best practices**  
-  The *how* remains constant; only the *with what* and *why* evolve.
-- **Less is almost always more**  
-  Less design, fewer features, less code → more quality, more reliability.  
+- **Agile guarantees, disciplined engineering, best practices**\
+  The _how_ remains constant; only the _with what_ and _why_ evolve.
+- **Less is almost always more**\
+  Less design, fewer features, less code → more quality, more reliability.\
   The most effective tool for minimizing complexity.
-- **Pareto-driven feature design**  
+- **Pareto-driven feature design**\
   Build the 20% that delivers 80% of the value.
-- **Kill weak features early**  
-  Half-baked features cost more than they deliver.  
+- **Kill weak features early**\
+  Half-baked features cost more than they deliver.\
   They erode trust, dilute the product, and linger as debt.
-- **Do it right, do it now**  
-  It is never cheaper or faster later.  
+- **Do it right, do it now**\
+  It is never cheaper or faster later.\
   Misjudgment hardens into architecture, process, and culture.
-- **Working code is the floor, not the goal**  
-  Anyone can make software function.  
+- **Working code is the floor, not the goal**\
+  Anyone can make software function.\
   The craft is in making it essential, durable, minimal, and comprehensible.
-- **Dead code is a liability; dead content is a lie**  
-  If it’s not used, delete it.  
+- **Dead code is a liability; dead content is a lie**\
+  If it’s not used, delete it.\
   If it’s outdated, remove it. Systems must reflect truth.
-- **Leaders set the standard—always**  
+- **Leaders set the standard—always**\
   Behavior, not intention, defines the bar.
-- **Pride and purpose drive excellence**  
-  Innovation follows meaning, not novelty.  
+- **Pride and purpose drive excellence**\
+  Innovation follows meaning, not novelty.\
   Pride in the work produces better outcomes than pressure ever will.
-- **Trust in the Wisdom of Smart Team (WoST)**  
+- **Trust in the Wisdom of Smart Team (WoST)**\
   Trust the collective wisdom of smart teams. Smart teams trend towards the same best practices.
 
 ### 5.3 Peer Ascription
