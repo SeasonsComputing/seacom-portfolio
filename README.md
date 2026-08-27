@@ -37,11 +37,14 @@ modern, responsive web interface.
 
 ```text
 seacom-portfolio/
+├── cspell.json
+├── dprint.json
 ├── README.md
 ├── index.html                 # Main HTML entry point
 ├── markdown.html              # Markdown viewer
+├── seasonscomputing-logo.png  # README logo
 ├── documentation/             # Markdown documents
-│   ├── CONSTITUTION.md
+│   ├── CONSTITUTION*.md
 │   ├── tvk-resume-2026.md
 │   └── tvk-mod-*.md
 ├── assets/                    # Static assets
@@ -55,10 +58,12 @@ seacom-portfolio/
 │   ├── Markdown.js
 │   ├── utils.js
 │   └── Website.js
-└── styles/                    # CSS stylesheets
-    ├── Carousel.css
-    ├── Markdown.css
-    └── index.css
+├── styles/                    # CSS stylesheets
+│   ├── Carousel.css
+│   ├── Markdown.css
+│   └── index.css
+└── vendors/                   # Vendored browser dependencies
+    └── marked.esm.js
 ```
 
 ## Architecture Patterns
