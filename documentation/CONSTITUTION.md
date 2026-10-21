@@ -1,13 +1,15 @@
 # Software Architecture Constitution (2.1)
 
-- Source: [CONSTITUTION.md](documentation/CONSTITUTION.md)
+- Source: [CONSTITUTION.md](CONSTITUTION.md)
 - Version: 2.1
 - Published: 2026 August 18th
 - Author: Ted V. Kremer
 
+**MANDATORY: THIS FILE MAY NOT BE EDITED BY ANY AI AGENT WITHOUT PRIOR AUTHORIZATION**
+
 ## 1. Purpose & Authority
 
-This document is the highest governing authority for all work performed in this repository by humans, AI reasoning systems, AI coding systems, tools, scripts, or future automation.
+The software architecture constitution at Seasons Computing: the highest governing authority for all work performed in this repository by humans, AI reasoning systems, AI coding systems, tools, scripts, or future automation.
 
 **Its purpose is to:**
 
@@ -52,7 +54,7 @@ No tool, human, or AI may override this ordering.
 3. Correct output does not imply correct authority.
 4. Passing tests does not imply architectural permission.
 
-All work operates under the Three-Role Model defined in [Model of Development with AI Coding](markdown.html?documentation/tvk-mod-3rm.md).
+All work operates under the Three-Role Model defined in [Model of Development with AI Coding](https://seasonscomputing.com/markdown.html?documentation/tvk-mod-3rm.md).
 
 | Reasoning            | Role                               |
 | -------------------- | ---------------------------------- |
@@ -399,10 +401,10 @@ Compliance with this Constitution is a condition of participation.
 
 Each published version supersedes the one before it. This document always resolves to the most recent version; prior versions remain available at the archived names below.
 
-| Version | Published        | Archived as                                                                                           | Change                                                                                                                                                                                                                                                                                                                     |
-| ------- | ---------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2.1     | 2026 August 18th | current                                                                                               | §1 precedence chain expanded from five entries to eight; domain, architecture, and UX/design-language documents named separately and code examples restored as the lowest tier, a tier present in 1.0 and dropped in 2.0. §10 recast: style violations promote to correctness as a matter of bindingness, not precedence, and conflicts with higher documents escalate. |
-| 2.0     | 2026 June 7th    | [CONSTITUTION-v2-0.md](markdown.html?documentation/CONSTITUTION-v2-0.md) | Expanded from seven sections to fourteen. Added §2 Foundation, §4 Operating Modes, §5 Production Authorization, §6 Scope Discipline, §8 Documentation Authority, §9 Guard and Check Authority, §11 AI Memory, Rules, and Agent Instructions, and §13 Required Production Report. Roles restated under the Three-Role Model. §1 precedence chain revised from Correctness → Constitution → Architecture Documents → Convention → Examples: domain named alongside architecture, convention restated as style guides, and examples replaced by agent instructions.                                                                                                                                                                                                                                                                                       |
-| 1.0     | 2026 April 1st   | [CONSTITUTION-v1.md](markdown.html?documentation/CONSTITUTION-v1.md)     | Initial version.                                                                                                                                                                                                                                                                                       |
+| Version | Published        | Archival as                                                                                           | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------- | ---------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2.1     | 2026 August 18th | current                                                                                               | §1 precedence chain expanded from five entries to eight; domain, architecture, and UX/design-language documents named separately and code examples restored as the lowest tier, a tier present in 1.0 and dropped in 2.0. §10 recast: style violations promote to correctness as a matter of binding, not precedence, and conflicts with higher documents escalate.                                                                                                                                                                                              |
+| 2.0     | 2026 June 7th    | [CONSTITUTION-v2-0.md](https://seasonscomputing.com/markdown.html?documentation/CONSTITUTION-v2-0.md) | Expanded from seven sections to fourteen. Added §2 Foundation, §4 Operating Modes, §5 Production Authorization, §6 Scope Discipline, §8 Documentation Authority, §9 Guard and Check Authority, §11 AI Memory, Rules, and Agent Instructions, and §13 Required Production Report. Roles restated under the Three-Role Model. §1 precedence chain revised from Correctness → Constitution → Architecture Documents → Convention → Examples: domain named alongside architecture, convention restated as style guides, and examples replaced by agent instructions. |
+| 1.0     | 2026 April 1st   | [CONSTITUTION-v1.md](https://seasonscomputing.com/markdown.html?documentation/CONSTITUTION-v1.md)     | Initial version.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 _End of Constitution Document_
