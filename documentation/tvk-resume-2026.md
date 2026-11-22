@@ -8,7 +8,7 @@ Over four decades as a serial entrepreneur of venture-backed and bootstrapped st
 
 I'm an early adopter of most software paradigm shifts of the last 30 years — from object-oriented/dynamic/functional programming and OSS to cloud computing/SaaS/IaaS, distributed processing, machine learning and natural language processing. Throughout, I've remained committed to the first principles of agile guarantees, disciplined engineering and best practices.
 
-I've established a [Model of Development with AI Coding](markdown.html?documentation/tvk-mod-3rm.md) and [CONSTITUTION](markdown.html?documentation/CONSTITUTION.md) in support of applied AI for software construction; and employ AI coding across the entire SDLC and full development stack: imagining, planning and architecture through development, deployment and evolution.
+I developed the [Seasons Computing Software Construction Process](markdown.html?documentation/tvk-mod-1st.md) to apply AI across the software development lifecycle while preserving human decision authority and architectural integrity. It brings together the Three-Role Model, a software architecture constitution, construction conventions, and an effort methodology for carrying work from discovery through independently verified delivery. This governance applies across projects; each project supplies its domain, architecture, and agent operating instructions.
 
 ## 1. Contact
 
@@ -55,10 +55,11 @@ I've established a [Model of Development with AI Coding](markdown.html?documenta
 
 ### 2.4 AI
 
-| Domain                      | Details                                                         |
-| --------------------------- | --------------------------------------------------------------- |
-| Machine Learning            | Artificial Neural Networks, Predictive Modeling, Classification |
-| Natural Language Processing | Parts of Speech Tagging, Topic Extraction, Sentiment Analysis   |
+| Domain                            | Details                                                                                                                  |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Machine Learning                  | Artificial Neural Networks, Predictive Modeling, Classification                                                          |
+| Natural Language Processing       | Parts of Speech Tagging, Topic Extraction, Sentiment Analysis                                                            |
+| AI-Assisted Software Construction | Strategic and tactical reasoning, scoped agent execution, architecture governance, executable checks, session continuity |
 
 ## 3. Patents
 
@@ -138,13 +139,13 @@ offline-capable PWA field workflows mobile application; web applications for adm
 
 #### Technology
 
-| Platform       | Purpose                                    |
-| -------------- | ------------------------------------------ |
-| Netlify        | Functions compute, DNS, SSL                |
-| Supabase       | Postgres, Auth, Storage, Realtime          |
-| GitHub Actions | CI/CD                                      |
-| UX Platform    | SolidJS, TanStack, Kobalte, vanilla CSS    |
-| AI Coding      | Cline+Grok, Codex, Claude Code, Gemini CLI |
+| Platform     | Purpose                      | Features/Technology                                             |
+| ------------ | ---------------------------- | --------------------------------------------------------------- |
+| **Netlify**  | Static hosting, DNS          | SPA delivery, SSL certificates, DNS management                  |
+| **Supabase** | Backend services, Data, Auth | Edge functions, PostgreSQL, Storage buckets, JWT authentication |
+| **GitHub**   | Version control, CI/CD       | Source control, Build pipelines                                 |
+| **SolidJS**  | Application UX               | PWA, SPA, TanStack, Kobalte, Chart.js, Vanilla CSS              |
+| **Deno**     | TypeScript runtime           | Development, testing, backend edge functions                    |
 
 #### Cross Functional Contributions
 
@@ -156,7 +157,7 @@ offline-capable PWA field workflows mobile application; web applications for adm
 
 - Applied AI as a first-class engineering tool to produce a well-documented architecture and domain model, codified in a shared domain SDK and realized through three focused applications, deployed on Netlify and Supabase for scalable operations.
 - Leveraged AI to compress a typical four-person, six-to-eight-month effort into a single-engineer delivery completed in half the time, while maintaining a durable architecture aligned with agile guarantees, disciplined engineering, and established best practices.
-- Established a [three-role model of development](markdown.html?documentation/tvk-mod-3rm.md) and [CONSTITUTION.md](markdown.html?documentation/CONSTITUTION.md) in support of applied AI for software construction.
+- Applied the [Seasons Computing Software Construction Process](markdown.html?documentation/tvk-mod-1st.md) to swarmAg, translating shared governance into project-specific architecture, domain documentation, agent instructions, construction checks, and tracked delivery.
 
 ### 4.2 Seasons Computing (2014-2018, 2024-2025)
 
@@ -323,12 +324,14 @@ classification. Winner of BizWest IQ Award for Innovation in Technology.
   - Artificial neural networks
   - Clustering & Classification
   - Predictive modeling
-  - Reinforcement learning
+  - Supervised learning
+  - Labeling and annotation
 - Natural language processing
   - Parts of speech tagging
   - Content discovery & Topic extraction
   - Sentiment analysis
   - Author classification
+  - Spam classification
 - Large-scale internet crawling and text mining
 
 #### Leadership Responsibilities

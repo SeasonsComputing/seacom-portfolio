@@ -561,6 +561,13 @@ p {
   text-align: center;
 }
 
+.ContactLearnMoreGrid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sc-gutter);
+}
+
 .BtnResume {
   background: var(--sc-gradient-btn);
   border-radius: var(--sc-radius-large);

@@ -1,15 +1,15 @@
-# Software Construction Conventions (1.1)
+# Software Construction Conventions (1.20)
 
 - Source: [CONVENTIONS.md](CONVENTIONS.md)
-- Version: 1.1
-- Published: 2026 October 20th
+- Version: 1.20
+- Published: 2026 November 14th
 - Author: Ted V. Kremer
 
 **MANDATORY: THIS FILE MAY NOT BE EDITED BY ANY AI AGENT WITHOUT PRIOR AUTHORIZATION**
 
 ## 1. Overview
 
-The conventions for software construction at Seasons Computing: how code is written, the
+The full-stack conventions for software construction at Seasons Computing: how code is written, the
 practices it follows, and how to build with `core/`. The `core/` file headers are the reference;
 this guide points to a module by its `@core/` alias for what it provides, and never repeats its
 symbol list.
@@ -83,6 +83,16 @@ import type { Adapter, AdapterPatch } from '@core/stdx'
 import { Preferences } from './preferences.ts'
 ```
 
+### 3.4 The `core/` namespaces
+
+| Path   | Topic         | Holds                                                                                            |
+| ------ | ------------- | ------------------------------------------------------------------------------------------------ |
+| `cfg/` | Configuration | Configuration management (`Config` singleton, runtime providers)                                 |
+| `cli/` | Client        | API clients: makers, classes, and providers (HTTP, Supabase, IndexedDB, document store)          |
+| `db/`  | Database      | Database APIs (Supabase, IndexedDB)                                                              |
+| `svc/` | Service       | Edge service support (caller verification for privileged functions)                              |
+| `std/` | Standard      | Standard types, makers, and API contracts (Id, When, adapter, scope, CRUD, auth, document store) |
+
 ## 4. Naming Conventions
 
 ### 4.1 The single commandment
@@ -117,6 +127,11 @@ export const SHAPE_KINDS = ['circle', 'rect', 'triangle'] as const
 export const HttpCodes = { ok: 200, badRequest: 400, notFound: 404 } as const
 ```
 
+A local function that reads unknown input and fails on it is named `read{Owner}*`, for the module
+that owns it (`readSettingsString`, not `readString`), so it is not mistaken for a shared primitive.
+`to*` names the shared conversions and normalizers of `@core/std` and the makers (`toTrimmed`,
+`toId`, `toDomain`, `toCreate`).
+
 A workbench Step lives in `{topic}-step-{name}.tsx`, where `detail` names the primary or only Step.
 _Editor_ is reserved for a reusable form kind or a drill-down editor inside a Step (UX design
 archetypes).
@@ -130,6 +145,23 @@ Acronyms are not a special case — they are words, and words transform with the
 | API          | `Api`      | `api`     | `api-`     |
 | URL          | `Url`      | `url`     | `url-`     |
 | ID           | `Id`       | `id`      | `id-`      |
+
+### 4.4 Subject and kind, family and role
+
+A name's shape says whether it names a finished thing or a piece to build with.
+
+- **Subject, then kind.** A finished thing works as it is; its host gives it only wiring. It is
+  named for its subject, then its kind: `InvoiceManager`, `CustomerPicker`, `SettingsDialog`.
+  The kind is the word for what the user meets. A component the user meets as a dialog has
+  `Dialog` as its kind, whether it renders the dialog itself or its route does.
+- **Family, then role.** A piece built with does nothing until it is constructed. Its family
+  prefix comes first, then its role: `PanelSheet`, `PanelList`, `PanelHeader`; `UiDialog`,
+  `UiTable`. A family has siblings; a lone prefix reads as a subject.
+
+The same word may close both shapes, as in `UiDialog` and `SettingsDialog`; the first word says
+which shape it is. A file is named for its export (§4.2), so a family's files share its prefix and
+cluster when they move into a folder of their own. Folder layout is the leaf guard's
+(`guard:leaf`, §19.1).
 
 ## 5. Source Code Formatting
 
@@ -358,11 +390,14 @@ Use types from `@core/std` instead of ad-hoc primitives and container generics.
 | `AssociationOne<T>`       | raw `Id` for required FK references                                        |
 | `AssociationOptional<T>`  | raw `Id \| undefined` for optional FK references                           |
 | `AssociationJunction<T>`  | raw `Id` in junction abstractions                                          |
+| `NominalType<T, B>`       | an inline `{ readonly [brand]: true }` intersection                        |
+| `isDictionary`            | inline `null`, `typeof 'object'`, and array checks on an unknown value     |
 | `ValidatorError`          | thrown by `notValid()`; generic `Error` for validation failures            |
 
 - Import std primitives from `@core/std` only.
 - Never declare `Record<string, unknown>`, `Record<string, string>`, or `Set<string>` outside `source/core/std/`.
-- When narrowing unknown objects in guards, use `Dictionary` casts (`const x = v as Dictionary`) instead of `Record<string, unknown>`.
+- When narrowing an unknown object in a guard, check it with `isDictionary` first, which narrows it to
+  `Dictionary`; never use `Record<string, unknown>`.
 - Use `StringDictionary` for key/value string/string maps.
 
 ### 8.2 Type vs. interface
@@ -418,6 +453,53 @@ A contract gets an interface (§8.2) when more than one implementation makes it 
 when a toolkit declares what an application must supply.
 
 A free function is right for a pure primitive used across containers, and for a maker.
+
+### 8.4 Nominal types
+
+TypeScript compares types by shape, so `type Id = string` is another name for `string`, and any
+string passes as one. A nominal type is a base type the compiler tells apart from all others. Use
+`NominalType<T, B>` from `@core/std` when a value has a domain of its own: a format, a producer
+that makes it, and a guard that recognizes it. A role is not a domain: an acreage and a price are
+both numbers, and names, validators, and review keep them apart.
+
+The brand `B` is a `declare const … : unique symbol`, written directly under the type's comment and
+never exported. `declare` emits no code: the brand exists only for the checker, and at runtime the
+value is its base type. Only the brand's file can name it, so only that file constructs the type
+(§10.2).
+
+```typescript
+/** A URL-safe page name; the symbol exists only in the type. */
+declare const slugBrand: unique symbol
+export type Slug = NominalType<string, typeof slugBrand>
+
+/** Valid Slug format. */
+const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+
+/** Guard: recognizes a Slug. */
+export const isSlug = (value: unknown): value is Slug =>
+  typeof value === 'string' && SLUG_REGEX.test(value)
+
+/** Producer: the one construction; the guard narrows, so no cast. */
+export const toSlug = (value: string): Slug => {
+  if (isSlug(value)) return value
+  return notValid('Invalid Slug')
+}
+```
+
+An object type takes its brand the same way. A producer that builds the value from its parts
+vouches for it with an `as` cast.
+
+```typescript
+/** A map position in degrees; the symbol exists only in the type. */
+declare const positionBrand: unique symbol
+export type Position = NominalType<{ readonly lat: number; readonly lng: number }, typeof positionBrand>
+
+/** Producer: the one construction; it checks the parts, then vouches once. */
+export const toPosition = (lat: number, lng: number): Position => {
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return notValid('Invalid Position')
+  return { lat, lng } as Position
+}
+```
 
 ## 9. Domain Shapes
 
@@ -561,16 +643,19 @@ export const validateShapeCreate = (input: ShapeCreate): ExpectResult => {
 
 A protocol is the shape an abstraction takes crossing a boundary. Derive it from the abstraction
 with `@core/std/protocols.ts` (`CreateFromInstantiable<T>`, `UpdateFromInstantiable<T>`,
-`ScopedUpdate<T, K>`); never write one by hand. For a union, derive a protocol per variant and
-union the results: a derived shape applied to the union itself collapses its variants.
+`ScopedUpdate<T, K>`); never write one by hand. These primitives preserve union constituents.
+Domain protocol modules name each variant's protocol and export their union as the boundary
+type, following domain-archetypes §4.4. Generic client contracts derive the equivalent protocol
+directly from the abstraction.
 
 ```typescript
+export type InternalQuestionCreate = CreateFromInstantiable<InternalQuestion>
 export type ScalarQuestionCreate = CreateFromInstantiable<ScalarQuestion>
 export type SelectQuestionCreate = CreateFromInstantiable<SelectQuestion>
-export type QuestionCreate = ScalarQuestionCreate | SelectQuestionCreate
-
-// WRONG: applied to the union, the variants collapse
-export type QuestionCreate = CreateFromInstantiable<Question>
+export type QuestionCreate =
+  | InternalQuestionCreate
+  | ScalarQuestionCreate
+  | SelectQuestionCreate
 ```
 
 ### 9.6 Validators
@@ -581,6 +666,11 @@ predicates (`is*`), expectations (`expect*`), normalizers (`to*`), and the resul
 - An expectation returns an `ExpectResult`: an error message, or `null` when valid. Compose them
   with `expectValid`, which returns the first error.
 - `notValid` throws a `ValidatorError`; never throw a generic `Error` for a validation failure.
+- The families differ by what they return: a predicate (`is*`) a `boolean`, an expectation
+  (`expect*`) an `ExpectResult`, and a normalizer (`to*`) the value in its canonical form, failing
+  through `notValid` on input it cannot accept.
+- A fixed identifier or timestamp written in code goes through its checker (`toId('…')`,
+  `toWhen('…')`); a new one comes from its producer (`id()`, `when()`).
 - A union validates with the same discriminator switch as its consumers (§9.4).
 
 ```typescript
@@ -598,14 +688,20 @@ export const validateProfileCreate = (input: ProfileCreate): ExpectResult =>
 
 ### 10.1 Makers
 
-A maker takes a declarative, typed specification and returns an implementation conforming to a
-stated contract, with no hidden behavior. It does not create an instance of an object; it creates
-code. A maker is explicit and obvious (§7.6): the specification is visible at the call site, and
-the contract is stated in an interface.
+Reach for a maker when many things differ only in their settings: a client per table, an adapter
+per abstraction, a query per list. You write the settings once, at the call site, and the maker
+returns an implementation of a stated contract, with no hidden behavior. A maker does not create an
+instance of an object; it creates code. It is explicit and obvious (§7.6): the specification is
+visible at the call site, and the contract is stated in an interface.
 
 - A maker lives in `make-{concept}-{role}.ts`: the concept is its concrete binding (`supabase`,
   `indexeddb`), the role the contract it fulfils (`client`, `auth`).
 - Service wrappers (`wrap*`) mirror makers at the inbound boundary (§12).
+
+```typescript
+// The settings are the call site; the result is an ApiCrudContract<Contact>
+const Contacts = makeCrudSupabaseClient<Contact>({ table: 'contacts', adapter: ContactAdapter })
+```
 
 ### 10.2 Contracts
 
@@ -618,7 +714,7 @@ A contract gets a file of its own in two cases:
   toolkit implements itself stays with its implementation.
 
 A maker whose types only it produces keeps them in its own file (`make-adapter.ts`,
-`make-scope.ts`). A branded type shares its producer's file, so only the producer can construct
+`make-scope.ts`). A nominal type shares its producer's file, so only the producer can construct
 it (`make-query.ts`).
 
 ```typescript
@@ -706,21 +802,48 @@ const users = await Array.fromAsync(listAll(Users, query))
 
 ### 10.6 API clients
 
-A client implements `ApiCrudContract` or `ApiBusRuleContract` (`@core/std/api-contracts.ts`) over
-one store. Choose the maker by store; compose the clients once and consume the composition.
+An application reaches its data through clients: one per abstraction or operation, composed once
+into its API namespace and consumed from there. Choose the family by what you are doing:
 
-| Store     | CRUD maker                | Update                                   | Business-rule maker                                             |
-| --------- | ------------------------- | ---------------------------------------- | --------------------------------------------------------------- |
-| Supabase  | `makeCrudSupabaseClient`  | Adapted: `update(scope.adapter, source)` | `makeBusRuleSupabaseRpcClient`, `makeBusRuleSupabaseEdgeClient` |
-| IndexedDB | `makeCrudIndexedDbClient` | Adapted                                  | —                                                               |
-| HTTP      | `makeCrudHttpClient`      | Direct: `update(source)`                 | `makeBusRuleHttpClient`                                         |
+| Family         | Contract                   | For                                                           |
+| -------------- | -------------------------- | ------------------------------------------------------------- |
+| CRUD           | `ApiCrudContract`          | Records of an abstraction: create, read, update, delete, list |
+| Junction       | `ApiJunctionContract`      | An owner's partner membership in a many-to-many association   |
+| Business rule  | `ApiBusRuleContract`       | One operation that runs on the server                         |
+| Document store | `ApiDocumentStoreContract` | Files and images (§10.8)                                      |
 
-An adapted client translates through a scoped adapter; a direct client sends domain shape. The two
-update forms fit how each store writes; never collapse them into one.
+The first three are declared in `@core/std/api-contracts.ts`. Then choose the maker by where the
+data lives:
+
+| Store     | CRUD maker                | Update                                   | Junction maker               | Business-rule maker                                             |
+| --------- | ------------------------- | ---------------------------------------- | ---------------------------- | --------------------------------------------------------------- |
+| Supabase  | `makeCrudSupabaseClient`  | Adapted: `update(scope.adapter, source)` | `makeJunctionSupabaseClient` | `makeBusRuleSupabaseRpcClient`, `makeBusRuleSupabaseEdgeClient` |
+| IndexedDB | `makeCrudIndexedDbClient` | Adapted                                  | —                            | —                                                               |
+| HTTP      | `makeCrudHttpClient`      | Direct: `update(source)`                 | —                            | `makeBusRuleHttpClient`                                         |
+
+Updates differ by store, because stores write differently. A Supabase or IndexedDB client is
+adapted: it writes through a scope's adapter, `update(scope.adapter, source)`, which maps fields
+to columns. An HTTP client is direct: the service receives the domain shape, `update(source)`.
+Never collapse the two forms into one.
+
+A junction specification names the owner and partner by domain field; the adapter supplies their
+columns. An ordered specification also names the sequence field and supplies create and update
+validators. An unordered specification supplies a create validator.
+
+Junction reads across owners use set-based access (`partnersOf`), never one read per owner.
+Removed pairs are hard-deleted. Ordering, replacement, and owner-bound mutation semantics are
+stated in the client contract and maker headers.
 
 ```typescript
 const Questions = makeCrudSupabaseClient<Question>({ table: 'questions', adapter: QuestionAdapter })
 const cloneJob = makeBusRuleHttpClient({ basePath: '/api/jobs/deep-clone' })
+const CourseStudents = makeJunctionSupabaseClient<CourseStudent>({
+  table: 'course_students',
+  adapter: CourseStudentAdapter,
+  validator: { validateCreate: validateCourseStudentCreate },
+  owner: 'courseId',
+  partner: 'studentId'
+})
 ```
 
 ### 10.7 Authentication
@@ -733,6 +856,54 @@ await Auth.sendOtp(email)
 const session = await Auth.verifyOtp(email, code)
 
 const unsubscribe = Auth.onAuthStateChange(session => …)
+```
+
+### 10.8 Document store
+
+`ApiDocumentStoreContract` (`@core/std/docstore-contract.ts`, from `@core/stdx`) stores
+documents in a fixed hierarchy, `namespace ─* bucket ─* document`, each level holding only the
+next. Application code reaches documents only through it, never through a provider or the
+provider's backend. One contract serves the browser, the back end (scripts, edge functions,
+services), and a broker, for a provider whose transfers a server must sign. The kernel offers the
+minimum every consumer needs; a provider is as capable as it is, and a capability is exposed only
+when its cost is worth paying.
+
+A store is composed, not made: `DocumentStore`, the kernel, is constructed over a provider, a class
+per binding that implements `DocumentProviderContract` (§8.3). The kernel mints ids, validates
+names and addresses, resolves addresses, and produces the nominal identities; a link's lifetime is
+fixed when it is constructed.
+
+```typescript
+const Media = new DocumentStore(new IndexedDbDocumentProvider('MEDIA_DB_NAME'), { linkLifetime })
+```
+
+- A node's identity is its lineage, one nominal type per level (`NamespaceId`, `BucketId`,
+  `DocumentId`). Only the store produces them: code gets one from the store's results or from a
+  stored reference, and never constructs one.
+- A caller may supply a node's id on create, at any level. Knowing the id, it can write the node's
+  address, and store it as a reference, before the node exists. Creating at an existing lineage
+  returns the node already there; a name is a label, checked only for its format, and need not be
+  unique.
+- An address is `{namespace}/{bucket}/{document}`, one to three segments, each a name or
+  `id:{id}`. Names are for people and the CLI, `document-store {noun} {verb}`; ids are for code.
+- A stored reference is an address in id form. Never store a name address, which a rename breaks.
+- `DocumentAddresses.id` turns a stored reference into a `DocumentId` with no lookup. `resolve` is
+  for names, and each level resolves at its own: a document's address goes to `document.resolve`.
+  An ambiguous name does not resolve.
+- `read` returns a document's bytes to code; `link` returns a short-lived URL the browser fetches
+  itself. Never store a link; mint it when it is displayed.
+- Documents are immutable. Replace one by add, repoint, remove: the only shared state is the
+  reference on the owning record.
+- Only an empty container is deleted, and nothing is removed as a side effect. The store removes
+  its nodes and bytes physically; soft delete (§9.1) is for domain records, and a node is not
+  one.
+- A namespace's placement (site, storage class, caching) is chosen when it is created and never
+  changes; a namespace created without one takes the default.
+- A provider receives and returns plain lineage and never sees an address.
+
+```typescript
+const manual = await store.document.resolve('manuals/pumps/install.pdf')
+const link = await store.document.link(DocumentAddresses.id(reference))
 ```
 
 ## 11. Runtime Configuration
@@ -807,20 +978,56 @@ Deno.serve(wrapSupabaseShim(handler))
 
 ## 13. Local Persistence
 
-Local data lives in the browser's IndexedDB, reached through clients.
+Local data lives in the browser's IndexedDB. Choose by what you are keeping:
 
-- `IndexedDb` (`@core/db/indexeddb.ts`) owns the connection for the active local database and its
-  registered stores. `makeCrudIndexedDbClient` registers its store; application code never
-  touches `IndexedDb` directly.
+| You are keeping                         | Use                                                | See   |
+| --------------------------------------- | -------------------------------------------------- | ----- |
+| Records of a domain abstraction         | A client from `makeCrudIndexedDbClient`            | §10.6 |
+| Small settings, by key                  | `Preferences` (`@core/cli/preferences.ts`)         | below |
+| Files and images                        | A `DocumentStore` over `IndexedDbDocumentProvider` | §10.8 |
+| A new kind of store, searched by fields | A maker that registers its own store               | §13.1 |
+
+**What happens to local data.** It belongs to one browser profile on one site: it is not shared
+across devices or users, and no server authorizes it. The browser may clear it when storage runs
+short, and Safari clears a site's storage after seven days without use unless the app is
+installed. A store that must survive asks for persistent storage; a refusal is a known condition.
+
+- Application code never touches `IndexedDb` directly; a maker registers its store.
 - An object store for a domain abstraction is named for the abstraction (`Job`, `Workflow`).
-- `Preferences` (`@core/cli/preferences.ts`) persists small key and value settings.
-- The local database name comes from configuration (`LOCAL_DB_NAME`, §11).
+- Every database name comes from configuration (§11): the application's is `LOCAL_DB_NAME`, and a
+  database of its own, such as a document store's, is named by its own key.
 
 ```typescript
 const prefs = new Preferences('AppStateStore')
 
 await prefs.set('theme', 'dark')
 const all = await prefs.state()
+```
+
+### 13.1 IndexedDb Indexes
+
+A maker declares what its store's records are looked up by and what else they are searched by,
+and `IndexedDb` keeps the browser's database in step with those declarations.
+
+- **The key path** is what a record is looked up by. It defaults to `id`; an array makes a compound
+  key.
+- **An index** is another way to search a store, by a field or by fields together.
+- **Upgrades only add.** On open, `IndexedDb` adds the stores and indexes the database lacks. It
+  never changes or removes what exists, so records survive every upgrade.
+- **Reorganizing stops.** Changing an existing store's key path, or an existing index, fails
+  through `Config.fail`: reorganizing stored data is a deliberate migration, never a side effect.
+- **A store registers once,** at module evaluation, with one declaration, in the database a config
+  key names: the application's, `LOCAL_DB_NAME`, unless another is given. A database of its own
+  keeps its version and its lifecycle apart from every other; a transaction never spans two.
+
+```typescript
+IndexedDb.registerStore('Readings', {
+  keyPath: ['siteId', 'takenAt'],
+  indexes: { bySensor: { keyPath: 'sensorId' } }
+})
+
+IndexedDb.registerStore('Samples', { keyPath: 'id' }, 'ARCHIVE_DB_NAME')
+const archive = await IndexedDb.connection('ARCHIVE_DB_NAME')
 ```
 
 ## 14. Remote Persistence
@@ -896,7 +1103,8 @@ Columns within a table follow this order:
 - Define policies immediately after each `CREATE TABLE` block.
 - Policy naming: `"{table}_{operation}_{scope}"` (lowercase, double-quoted).
 - Operation tokens: `select`, `insert`, `update`, `delete`.
-- Junction tables: `SELECT`, `INSERT`, `DELETE` only — no `UPDATE` policy.
+- Pure-key junction tables: `SELECT`, `INSERT`, `DELETE` only — no `UPDATE` policy.
+- State-bearing junction tables: also define an `UPDATE` policy.
 - `InstantiableOnly` (append-only) tables: `SELECT`, `INSERT` only — no `UPDATE`, no `DELETE` policy.
 
 #### 14.2.9 JSONB columns
@@ -960,10 +1168,13 @@ SQL DDL ownership is split by artifact type:
 
 #### 14.3.1 Rules
 
-- Keep canonical schema and migrations aligned; either artifact may be used to reconstruct expected runtime state.
+- Keep canonical schema and applicable migrations aligned. Lifecycle selection follows
+  architecture-core §12.1: a greenfield genesis reset requires no migration for
+  changes already represented in the canonical schema.
 - Canonical schema is idempotent and reproducible.
 - Migrations are append-only and never rewritten after application in shared environments.
-- One migration per conceptual change, named `YYYYMMDDHHMMSS_description.sql`.
+- For incremental advancement, one migration per conceptual change, named
+  `YYYYMMDDHHMMSS_description.sql`.
 - A migration expresses deltas only (`ALTER TABLE`, `CREATE INDEX`, policy changes); full table
   definitions belong in the canonical schema.
 - A migration changes only what is required for that versioned step.
@@ -1015,19 +1226,37 @@ guide.
 
 ### 16.1 Composition
 
+An application is mostly declaration: its shells, its routes, and its session coordinator. Its root
+file declares them and hands them to `bootstrap`; the shell does the rest.
+
 - `ux/` has three parts: `ux/ui` (controls, CSS, fonts, icons), `ux/shell` (`runtime/`, `dashboard/`,
   `panel/`, `workbench/`, grouped by topic), and `ux/widgets` (application-neutral widgets).
   Consumers import files directly.
-- An application declares a complete `Application`: its anonymous shell, its dashboard shell, and
-  its session coordinator, passed to `bootstrap(application)`. Bootstrap owns generic boot: the
-  CSS barrel, preference state, session initialization, and mounting the route runtime. The
-  application root initializes its configuration first (§11).
-- `makeAnonymousShell` and `makeDashboardShell` take branded route components (a login, an about
-  box, a footer) as parameters; the shell never imports a branded component. An application binds
-  its brand once, and every root uses the bound makers.
+- **The root** initializes its configuration first (§11), then calls
+  `bootstrap(Routes.application(shells, coordinator))`. Bootstrap owns generic boot: the CSS barrel,
+  preference state, session initialization, and mounting the route runtime.
+- **Two shells:** an anonymous shell for signed-out routes and a dashboard shell for the signed-in
+  application. `makeAnonymousShell` and `makeDashboardShell` (`@ux/shell/runtime/shell-makers.tsx`)
+  take branded route components (a login, an About dialog, a footer) as parameters; the shell never
+  imports a branded component. An application binds its brand once, in makers of its own, and
+  every root uses the bound makers.
 - The shell is a closed framework. It owns its extension contracts (widgets, session) and never
   imports their implementations; applications bind implementations at their composition roots.
 - An authenticated route renders its primary surface inside a semantic `main` landmark.
+
+```typescript
+import './config.ts' // configuration first
+
+// makeAnonymousShell and makeDashboardShell here are the application's bound makers
+void bootstrap(
+  Routes.application([
+    makeAnonymousShell(),
+    makeDashboardShell(dashboardSeed, { ...UxWidgetRegistry, ...AppWidgetRegistry }, [
+      Routes.workbench('/accounts', AccountManager)
+    ])
+  ], SessionCoordinator)
+)
+```
 
 ### 16.2 Routing
 
@@ -1117,15 +1346,29 @@ export const useCountries = (): CountriesState => {
 
 ### 16.4 Session
 
-- The application supplies a session coordinator (`SessionCoordinatorContract`: `init`, `clear`) and
-  its user (`SessionUserContract`: `id`, `roles`), both declared in
-  `@ux/shell/runtime/session-contracts.ts`. The shell invokes the life cycle and keeps baseline
-  session state in `SessionState`; the coordinator owns user hydration and eligibility.
-  `Routes.application(shells, session)` assembles the two.
-- An application that needs further reactive session data defines its own reactive store modules.
+Signing in belongs to the shell; deciding who may use the application, and preparing their user,
+belongs to the application. The application supplies a session coordinator, and the shell runs it.
+
+- **The coordinator** implements `SessionCoordinatorContract` (`init`, `clear`), declared in
+  `@ux/shell/runtime/session-contracts.ts`. Bootstrap calls `init`, which subscribes to
+  authentication, checks eligibility, and prepares the user; `clear` drops what it prepared.
+- **The user** implements `SessionUserContract` (`id`, `roles`) and is held in `SessionState` for
+  the session's lifetime. `Routes.application(shells, coordinator)` assembles the two.
 - Components read `SessionState.store`, never the auth provider. `AuthGuard` renders authenticated
   content only once the session is prepared.
+- An application that needs further reactive session data defines its own reactive store modules.
 - Logout goes through the generic `logout(auth)`; an application wraps it to clear its own state.
+
+```typescript
+export const SessionCoordinator: SessionCoordinatorContract = {
+  init() {
+    // Subscribe to authentication; on sign-in, check eligibility, then SessionState.setReady(user)
+  },
+  clear() {
+    // Drop the prepared user and the subscription
+  }
+}
+```
 
 ## 17. Building UX Patterns
 
@@ -1136,17 +1379,37 @@ headers.
 
 ### 17.1 Steps and sequences
 
-- A workbench hosts a sequence of one or more Steps. A Step is one panel; a drill-down inside it
-  replaces that panel's content and stays the same Step. The workbench owns the aggregate draft and
-  commits once; Steps never commit.
+Use Steps when an editing surface is too much for one panel: a record with several groups of
+fields, or a guided flow. You write the Steps; a workbench (`AbstractionManager` §17.2, `Wizard`
+§17.4) sequences them, owns the aggregate draft, and commits once. Steps never commit.
+
 - A Step is a `PanelStep` (`name`, `title`, optional `validate`, `render(context)`), and a sequence
-  is `readonly PanelStep[]` (`@ux/shell/panel/panel-sequence-contract.ts`). `createPanelSequence`
-  gates Steps in order; `PanelSequenceHeader` presents the controls the Sequence archetype names.
+  is `readonly PanelStep[]` (`@ux/shell/panel/panel-sequence-contract.ts`), so a workbench's Steps
+  can be composed from shared fragments.
+- A Step is one panel and a fragment: it knows nothing of its position, progress, or neighbors.
+  Whatever composes the sequence owns its progress. A drill-down inside a Step replaces that
+  panel's content and stays the same Step (§17.5).
+- A Step registers its validation and its dirty check through its `PanelStepContext`; its draft
+  stays in its own context.
 - A dialog hosts a workbench; it is not the workbench's defining boundary.
-- A Step is a fragment: it knows nothing of its position, progress, or neighbors. Whatever composes
-  the sequence owns its progress.
-- A Step registers its dirty check through `PanelStepContext.registerDirty`; its draft stays in its
-  own context.
+- To build a new workbench, `createPanelSequence` gates Steps in order, and `PanelSequenceHeader`
+  presents the controls the Sequence archetype names.
+
+```typescript
+export const accountSteps = (state: AccountState): PanelSequence => [
+  {
+    name: 'detail',
+    title: 'Account details',
+    render: context => <AccountStepDetail state={state} context={context} />
+  },
+  {
+    name: 'contacts',
+    title: 'Contacts',
+    validate: () => state.contacts().every(isContact),
+    render: context => <AccountStepContacts state={state} context={context} />
+  }
+]
+```
 
 ### 17.2 Collection-Detail: `AbstractionManager`
 
@@ -1155,45 +1418,191 @@ It takes a provider with `create` and `update`, and `detail: (item: T | null) =>
 which returns the Item's `steps` and a `draft` projection. It calls `detail` for each Item it
 opens, `null` for New.
 
-### 17.3 Sequence: `Wizard`
+`AbstractionManager` is the `Manager` (`@ux/shell/workbench/manager.tsx`) of domain records. A
+surface whose items are not domain records uses `Manager` directly (`T extends Instance`). Either
+may declare collection actions, which act on the whole Collection and sit beside New.
+
+A provider whose save spans more than one write declares it with `makeAggregateSave`
+(`@ux/shell/workbench/make-aggregate-save.ts`): `create`, `update`, and `complete`, one delegate
+per editor session. A `complete` that writes the record again returns it, and the save returns that
+final record. A retry after a failed `complete` updates the pending record; it never creates
+another.
+
+A collection row presents its Item through `PanelRowIdentity`
+(`@ux/shell/panel/panel-row-identity.tsx`): a `title`, an optional `subtitle`, and an optional
+`annotation`, in decreasing prominence. The component owns each line's style; the provider owns
+its content, a string or a component of its own.
+
+```typescript
+const identity: AbstractionListColumn<User> = {
+  label: 'User',
+  render: user => (
+    <PanelRowIdentity
+      title={user.displayName}
+      subtitle={user.primaryEmail}
+      annotation={roleLine(user)}
+    />
+  )
+}
+```
+
+### 17.3 Collection: `Lister`
+
+`Lister` (`@ux/shell/workbench/lister.tsx`) presents a Collection alone, with no Detail beside
+it, and activates its Items; the consumer decides what activation means. It takes a provider of
+`CollectionContract` (`@ux/shell/workbench/collection-contract.ts`), the Collection's columns,
+list, and loading, and an `activate` prop. `ManagerContract` extends `CollectionContract`, so a
+Collection looks and behaves the same in both workbenches. A Collection alone discloses
+nothing selectively, so it is a Collection, not an Index. A `Lister` is a `PanelSheet` (§17.7)
+around the Collection and is registered with `Routes.sheet`.
+
+```typescript
+const provider: CollectionContract<Report> = {
+  formTitle: 'Reports',
+  entityLabel: 'Report',
+  listColumns: [identity],
+  list: reports,
+  isListLoading: () => query.isLoading,
+  listError: () => query.error,
+  refresh: () => query.refetch()
+}
+
+<Lister provider={provider} activate={report => openReport(report)} onCancel={props.onCancel} />
+```
+
+### 17.4 Sequence: `Wizard`
 
 `Wizard` (`@ux/shell/workbench/wizard.tsx`) decomposes one subject into Steps. It takes
 `{ formTitle, steps, draft, commit, feedback? }`, where `draft` is the aggregate draft projection,
 and commits once, at Finish; the commit may write one abstraction, several, or none.
 
-### 17.4 Index-Detail at depth: `DrillDown`
+### 17.5 Index-Detail at depth: `DrillDown`
 
-A Step containing a nested Collection hosts `DrillDown` (`@ux/shell/panel/drill-down.tsx`) at its
-root and supplies its `PanelStepContext`. `CollectionPanel` lists the Collection and passes
-`DrillPanelContext` to its item renderer; an opened panel registers its Save and dirty check and
-returns through `returnToParent`.
+Use it when a Step edits a list whose items have details of their own: an account's contacts, a
+contact's notes, with no fixed bottom to the nesting. Opening an item replaces the list with that
+item's panel; going back restores the list. The archetype is Index-Detail; the UX design archetypes
+own its behavior.
 
-### 17.5 Chassis-Part: the dashboard
+Three parts work together:
 
-- A dashboard is seeded from an application's dashboard JSON, conforming to
-  `@ux/shell/dashboard/dashboard-contract.ts`. `DashboardState.init(seed)` validates it, assigns
-  stable identity, and persists the layout locally. Dashboard state is a reactive store module.
-- A widget is resolved by its type string through a `WidgetRegistry`: catalog objects map type
-  names to components, and an application merges the toolkit catalog with its own, its entries
-  winning.
-- The shell owns the widget extension contracts (`@ux/shell/dashboard/widget-contract.ts`) and
-  never imports a concrete widget; applications bind widgets at their composition roots. Widgets
-  may consume public shell services, such as `getShellIdentity()`.
+- **`DrillDown`** (`@ux/shell/panel/drill-down.tsx`) hosts the stack of panels for one Step. Give
+  it the Step's `PanelStepContext`, so the workbench's back control and header Save act on
+  whichever panel is open.
+- **`CollectionPanel`** (`@ux/shell/panel/collection-panel.tsx`) lists the items, with New and
+  confirmed Remove. Activating a row opens the item; New appends a pending item and opens it at
+  once, because creating an item opens it.
+- **The item's panel** receives a `DrillPanelContext`. It registers its Save and its dirty check,
+  and on a successful Save writes the item into the parent draft and calls `returnToParent`.
+
+What the host guarantees, so the panel does not have to:
+
+- Only the open panel's Save shows; a panel covered by a deeper one keeps its working copy.
+- Going back with unsaved changes asks before discarding; a Save goes back without asking.
+- Every open panel's dirty check joins the workbench's discard protection.
+- A list inside an item's panel opens through the same host: pass `drill` down. A Step has one
+  `DrillDown`, however deep the nesting.
+
+```typescript
+<DrillDown
+  rootTitle='Contacts'
+  context={context}
+  root={drill => (
+    <CollectionPanel
+      legend='Contacts'
+      itemColumn='Contact'
+      items={contacts}
+      label={contact => contact.name}
+      emptyMessage='No contacts yet.'
+      newLabel='New Contact'
+      onNew={addPendingContact}
+      onRemove={removeContact}
+      confirmRemove={contact => ({
+        title: `Delete ${contact.name}?`,
+        message: 'The contact will be removed.'
+      })}
+      renderItem={(contact, index, panel) => (
+        <ContactEditor contact={contact} index={index} drill={drill} context={panel} />
+      )}
+      drill={drill}
+    />
+  )}
+/>
+
+// In ContactEditor: a successful Save writes the parent draft, then returns
+context.registerDirty(() => isChanged(draft, original))
+context.registerSave(() => ({
+  icon: 'check',
+  label: 'Save',
+  onClick: () => {
+    setContact(index, toContact(draft))
+    context.returnToParent()
+  }
+}))
+```
+
+### 17.6 Chassis-Part: the dashboard
+
+An application's home screen is a dashboard: a header strip and rows of widgets, declared as data.
+You seed its layout and register its widgets; the shell renders it, persists it, and lets the user
+rearrange it.
+
+- **The seed** is the application's dashboard JSON, conforming to
+  `@ux/shell/dashboard/dashboard-contract.ts`: settings, a header strip, and rows, each widget named
+  by its type string with its settings. `DashboardState.init(seed)` validates it, assigns stable
+  identity, and persists the layout locally; later sessions load the persisted layout. Dashboard
+  state is a reactive store module.
+- **A widget** is a component that takes its `settings` (`WidgetComponent`,
+  `@ux/shell/dashboard/widget-contract.ts`), resolved by its type string through a
+  `WidgetRegistry`. An application merges the toolkit catalog with its own, its entries winning.
+- The shell owns the widget extension contracts and never imports a concrete widget; applications
+  bind widgets at their composition roots. Widgets may consume public shell services, such as
+  `getShellIdentity()`.
 - A widget's presentation shape (`compact`, `landscape`) is how it uses its allocated footprint,
   not shell geometry.
+
+```json
+{
+  "settings": {},
+  "header": { "widgets": [{ "type": "LogoWidget", "settings": { "shape": "landscape" } }] },
+  "rows": []
+}
+```
+
+### 17.7 Sheet: the one-panel dialog
+
+A sheet is the general-purpose one-panel dialog. It carries any content that is one panel, and
+it is not tied to a Collection or to a list.
+
+- `Routes.sheet(path, component)` registers it, and its dialog size is `'sheet'`
+  (`UiDialogSize`). The route is the one place a sheet's size is declared.
+- `PanelSheet` (`@ux/shell/panel/panel-sheet.tsx`) supplies the chrome: a title, Close, and a
+  `main` slot, neutral to its content as `PanelContainer` is. `busy` disables Close while work
+  is in flight.
+- A sheet has no Detail, so it has no Aside, and no workbench collapse rule applies to it. Its
+  small-device behavior is the design language's: the full-device rule it shares with
+  `'workbench'`.
+
+```typescript
+Routes.sheet('/documents', DocumentsDialog)
+
+<PanelSheet title='Documents' onCancel={props.onCancel} busy={pending()}>
+  <CollectionTable provider={provider} activate={activate} />
+</PanelSheet>
+```
 
 ## 18. Testing Conventions
 
 ```text
 source/tests/
-  cases/                      <- test files: {abstraction}-api-test.ts
+  cases/                      <- test files: {subject}-test.ts
   fixtures/
     samples.ts                <- barrel export for all fixtures
     {abstraction}-samples.ts  <- named constants producing valid domain objects
     fixtures-test.ts          <- fixture integrity checks
 ```
 
-- Test files live in `source/tests/cases/`, named `{abstraction}-api-test.ts`.
+- Test files live in `source/tests/cases/`, named `{subject}-test.ts`, where the subject is what the
+  file tests: a module, a guard, or a topic's API.
 - `{abstraction}-samples.ts` — exports named constants and factory functions producing valid, realistic domain objects. These are the ground truth for tests.
 - `fixtures-test.ts` — validates fixture integrity: Id format, required fields, association linkage. If a fixture fails here the domain types have drifted.
 - Tests exercise the public contract of each layer, not implementation details.
@@ -1240,9 +1649,28 @@ Each published version supersedes the one before it. Versions below 1.0 were nev
 
 | Version | Published           | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.20    | 2026 November 14th  | New §4.4 Subject and kind, family and role: a finished thing is named subject then kind, `Dialog` included; a piece built with is named family then role, and a family has siblings; folder layout is the leaf guard's. §16.1 and §17.7 name the About and sheet examples by that rule, and §17.7's example no longer cites application code.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| 1.19    | 2026 November 13th  | §17.7: a sheet is the one-panel dialog; its size and its full-device behavior on a phone belong to the design language, which the section already cites, and are no longer restated here. No requirement changed.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| 1.18    | 2026 November 13th  | §10.8: a supplied id lets a caller write and store a node's address before the node exists; the nominal identity still comes only from the store or a stored reference. No requirement changed.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| 1.17    | 2026 November 10th  | New §17.3 Index: `Lister`, a standalone list over `CollectionContract`, which `ManagerContract` extends; activation is the consumer's. The former §17.3–§17.5 are renumbered §17.4–§17.6.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| 1.16    | 2026 November 10th  | §17.2: `AbstractionManager` is the `Manager` of domain records; a surface whose items are not domain records uses `Manager` directly, and either may declare collection actions beside New.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| 1.15    | 2026 November 9th   | §17.2: `makeAggregateSave` lives in `@ux/shell/workbench/make-aggregate-save.ts`, its maker's file name (§10.1); a `complete` that writes the record again returns it, and the save returns that final record.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| 1.14    | 2026 November 8th   | §3.4 The `core/` namespaces: what each of `cfg`, `cli`, `db`, `svc`, and `std` holds.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| 1.13    | 2026 November 6th   | §10.8: a document store is composed, `DocumentStore` over a provider class per binding, not made; any node's id may be supplied, and creating at an existing lineage returns the node; the store's model joins its rules: the address grammar, read and link, immutable documents, deletion of empty containers only, and fixed placement. §13: every database name comes from configuration, and a database of its own is named by its own key; §13.1: a store registers in the database a config key names, the application's by default.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| 1.12    | 2026 October 30th   | §10.1 Makers and §10.6 API clients rewritten for the engineer: when to reach for a maker, with an example; the client families chosen by what is being done, then the maker by where the data lives, and why updates differ by store. No requirement changed.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| 1.11    | 2026 October 30th   | §16.1 Composition and §16.4 Session rewritten for the engineer: an application root as declaration, the two shells, and an example root; what the shell and the application each own in a session, with an example coordinator. No requirement changed.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| 1.10    | 2026 October 30th   | §17.1 Steps and sequences, §17.4 `DrillDown`, and §17.5 the dashboard rewritten for the engineer: when to use each, what its parts do, what the host guarantees, and an example of each; §17.4 states that a Step has one `DrillDown` however deep the nesting. No requirement changed.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| 1.9     | 2026 October 30th   | §13 Local Persistence rewritten for the engineer who needs local storage: a table choosing the tool by what is kept, what happens to local data, and the rules; new §13.1 IndexedDb Indexes, how a maker declares a store's key path and indexes, upgrades that only add, and reorganization that stops rather than migrates. It replaces 1.8's §13 bullet. §10.8: the contract is `@core/std/docstore-contract.ts`, imported from `@core/stdx`; the store is a client family made by a maker per binding in `core/cli`. `DocumentAddress.id` is now `DocumentAddresses.id`, from `@core/std/docstore-document-addresses.ts`.                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| 1.8     | 2026 October 30th   | New §10.8 Document store: the store is reached only through `ApiDocumentStoreContract`; a node's identity is its lineage, one nominal type per level, produced only by the store; a stored reference is an id-form address, turned into an identity by `DocumentAddress.id` without a lookup, while `resolve` serves names at each level's own depth; links are never stored; providers see plain lineage, never addresses. §13: a store may declare its key path and indexes when it registers.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 1.7     | 2026 October 28th   | §17.2: a collection row presents its Item through `PanelRowIdentity`, a title, an optional subtitle, and an optional annotation in decreasing prominence; the component owns each line's style and the provider its content.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| 1.6     | 2026 October 28th   | §10.6: a list of owners reads its junction partners in one set-based read (`partnersOf`), never one read per owner.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| 1.5     | 2026 October 28th   | §17.2: a provider whose save spans more than one write declares it with `makeAggregateSave` (`create`, `update`, `complete`), one delegate per editor session, so a retry after a failed `complete` updates the pending record and never creates another.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| 1.4     | 2026 October 28th   | §10.6: a third client family, the junction client (`ApiJunctionContract`, `makeJunctionSupabaseClient`), which reads an owner's partners and replaces them as a set, with the owner and partner named by domain field and their columns supplied by the adapter.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 1.3     | 2026 October 27th   | §8.1: `isDictionary` from `@core/std` replaces inline object checks, and a guard narrows an unknown object through it rather than casting. §4.2: a local function that reads unknown input and fails on it is named `read{Owner}*`, and `to*` names the shared conversions and normalizers. §9.6: the validator families are distinguished by what they return, a normalizer returning the canonical value or failing through `notValid`; it replaces 1.2's bullet that a normalizer may check.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| 1.2     | 2026 October 27th   | New §8.4 Nominal types: `NominalType<T, B>` from `@core/std` for a value with a domain of its own, keyed by a producer-private phantom brand declared under the type's comment; §8.1 lists it, and §10.2 says nominal type where it said branded type. §9.6 Validators: a normalizer may check, failing through `notValid`, and a fixed identifier or timestamp written in code goes through its checker (`toId`, `toWhen`) while a new one comes from its producer.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | 1.1     | 2026 October 20th   | Recast as the programming guide for software construction at Seasons Computing. The `core/` file headers are the reference, and some conventions are preferences held by review (§1 Overview). §3 Imports adds the type-import form and the own-namespace and closed `core/std` rules. §4 Naming makes object constants PascalCase and values SCREAMING_SNAKE. §6 Source Code File Format is rewritten: every file opens with a box header written in expanding levels, PUBLIC lists every export, and containers list their members as trees. §7.6 No magic gains its corollary, explicit and obvious. New chapters: §8 Types and Containers, §9 Domain Shapes, §10 Makers and Contracts, §11 Runtime Configuration, §12 Services, §13 Local Persistence, and §14 Remote Persistence. §15 Error Handling separates `Error`, `ValidatorError`, `ApiError`, and service errors. New §16 UX Shell and §17 Building UX Patterns cover `ux/`; new §19 DevOps and Guards covers guards and the tooling allowances. The former §8–§13 are renumbered. |
-| 1.0     | 2026 September 15th | Cross-references in this document and every document citing it (`AGENTS.md`, the architecture docs, the genesis prompts) caught up to the new name (commit `ca77878`), and it gained explicit metadata and this amendment record for the first time. The rename's rationale: the document covers more than style — §8.6/§8.7 adapter and maker shape, §12 testing are structural pattern conventions, not aesthetics — and the old name undersold its actual scope.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| 0.7     | 2026 September 13th | Path renamed to `CONVENTIONS.md` (commit `5272c25`) with no content change of its own — bundled quietly into an unrelated commit, internal references still said "STYLE-GUIDE" for two more days.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| 1.0     | 2026 September 15th | Cross-references in this document and every document citing it (`AGENTS.md`, the architecture docs, the genesis prompts) caught up to the new name, and it gained explicit metadata and this amendment record for the first time. The rename's rationale: the document covers more than style — §8.6/§8.7 adapter and maker shape, §12 testing are structural pattern conventions, not aesthetics — and the old name undersold its actual scope.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 0.7     | 2026 September 13th | Path renamed to `CONVENTIONS.md` with no content change of its own — bundled quietly into an unrelated commit, internal references still said "STYLE-GUIDE" for two more days.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | 0.6     | 2026 June 30th      | Its busiest era, and its first as a root-level, governance-tier document: barrel-import restrictions, the type/interface distinction, and the `core/cli`/`core/svc` namespace-length rule were all clarified here, alongside `@front/api` reconciliation and DevOps gap documentation.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | 0.5     | 2026 March 14th     | `makeAdapter` and the `std`/`stdx` split were documented, alongside runtime config guidance (`LOCAL_DB_NAME`) and union-type/validator protocol conventions.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | 0.4     | 2026 February 12th  | The `Id`/`isId` naming convention was established, `@core/std` container type aliases enforced, and `dprint` adopted as the authoritative formatter.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |

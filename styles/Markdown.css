@@ -200,8 +200,6 @@
   color: var(--sc-text-muted);
   text-decoration: dotted underline;
   text-underline-offset: 5px;
-  display: inline-block;
-  padding: 0.25rem 0;
   transition: color 0.2s ease;
 }
 
@@ -401,12 +399,18 @@ body.menu-open .BtnScrollTop {
 }
 
 @media (max-width: 630px) {
-  .Markdown .Container { padding-inline: 1rem; }
-  .MarkdownContent { padding: 2rem; }
+  .Markdown .Container {
+    padding-inline: 1rem;
+  }
+  .MarkdownContent {
+    padding: 2rem;
+  }
 }
 
 @media (max-width: 450px) {
-  .MarkdownContent { padding: 1rem; }
+  .MarkdownContent {
+    padding: 1rem;
+  }
   .BtnScrollTop {
     bottom: 1rem;
     right: 1rem;
