@@ -156,7 +156,7 @@ offline-capable PWA field workflows mobile application; web applications for adm
 #### Noteworthy Achievements
 
 - Designed and built the swarmAg Operations System suite of applications as its sole engineer. The suite supports field crews, back-office administrators, sales teams, and customers, including workflows for job assessment and planning. A shared domain SDK models aerial drone and ground machinery operations across the suite.
-- Developed and applied the Seasons Computing Software Construction Process to guide AI-assisted design and implementation. Made architectural decisions, defined the scope of agent work in written briefs, and enforced construction rules with automated checks. [Software Construction Process](markdown.html?documentation/tvk-mod-1st.md)
+- Developed and applied the [Seasons Computing Software Construction Process](markdown.html?documentation/tvk-mod-1st.md) to guide AI-assisted design and implementation. Made architectural decisions, defined the scope of agent work in written briefs, and enforced construction rules with automated checks.
 
 ### 4.2 Seasons Computing (2014-2018, 2024-2025)
 
