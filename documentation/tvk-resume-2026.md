@@ -155,9 +155,8 @@ offline-capable PWA field workflows mobile application; web applications for adm
 
 #### Noteworthy Achievements
 
-- Applied AI as a first-class engineering tool to produce a well-documented architecture and domain model, codified in a shared domain SDK and realized through three focused applications, deployed on Netlify and Supabase for scalable operations.
-- Leveraged AI to compress a typical four-person, six-to-eight-month effort into a single-engineer delivery completed in half the time, while maintaining a durable architecture aligned with agile guarantees, disciplined engineering, and established best practices.
-- Applied the [Seasons Computing Software Construction Process](markdown.html?documentation/tvk-mod-1st.md) to swarmAg, translating shared governance into project-specific architecture, domain documentation, agent instructions, construction checks, and tracked delivery.
+- Designed and built the swarmAg Operations System suite of applications as its sole engineer. The suite supports field crews, back-office administrators, sales teams, and customers, including workflows for job assessment and planning. A shared domain SDK models aerial drone and ground machinery operations across the suite.
+- Developed and applied the Seasons Computing Software Construction Process to guide AI-assisted design and implementation. Made architectural decisions, defined the scope of agent work in written briefs, and enforced construction rules with automated checks. [Software Construction Process](markdown.html?documentation/tvk-mod-1st.md)
 
 ### 4.2 Seasons Computing (2014-2018, 2024-2025)
 
