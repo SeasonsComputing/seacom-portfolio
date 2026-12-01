@@ -1,6 +1,6 @@
 # Software Architecture Constitution (2.1)
 
-- Source: [CONSTITUTION.md](CONSTITUTION.md)
+- Source: [CONSTITUTION.md](markdown.html?documentation/CONSTITUTION.md)
 - Version: 2.1
 - Published: 2026 August 18th
 - Author: Ted V. Kremer

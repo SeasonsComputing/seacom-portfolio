@@ -31,12 +31,10 @@ particular domain, architecture, product, and implementation.
 ```text
               Software Construction Process
   Three-Role Model · Constitution · Conventions · Effort
-                         |
-                         v
+                         ⇓
                   Individual project
   Domain · Architecture · Design language · Product intent
-                         |
-                         v
+                         ⇓
                  Project operations
   AGENTS.md · Work records · Code · Guards and checks
 ```

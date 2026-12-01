@@ -1,6 +1,6 @@
 # Effort Methodology (1.6)
 
-- Source: [EFFORT.md](EFFORT.md)
+- Source: [EFFORT.md](markdown.html?documentation/EFFORT.md)
 - Version: 1.6
 - Published: 2026 November 21st
 - Author: Ted V. Kremer
