@@ -580,7 +580,7 @@ p {
   font-weight: 400;
   letter-spacing: 1px;
   overflow: hidden;
-  padding-block: 1.25rem;
+  padding-block: 1.4rem 1.15rem;
   position: relative;
   text-decoration: none;
   text-transform: uppercase;
