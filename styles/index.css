@@ -575,8 +575,8 @@ p {
   color: white;
   display: inline-block;
   font-family: var(--sc-font-varino);
-  font-size: 14px;
-  line-height: 14px;
+  font-size: 12px;
+  line-height: 1;
   font-weight: 400;
   letter-spacing: 1px;
   overflow: hidden;
