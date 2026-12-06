@@ -1,8 +1,8 @@
-# Software Construction Conventions (1.22)
+# Software Construction Conventions (1.24)
 
 - Source: [CONVENTIONS.md](markdown.html?documentation/CONVENTIONS.md)
-- Version: 1.22
-- Published: 2026 November 28th
+- Version: 1.24
+- Published: 2026 December 5th
 - Author: Ted V. Kremer
 
 **MANDATORY: THIS FILE MAY NOT BE EDITED BY ANY AI AGENT WITHOUT PRIOR AUTHORIZATION**
@@ -891,7 +891,7 @@ const Media = new DocumentStore(new IndexedDbDocumentProvider('MEDIA_DB_NAME'), 
   in code is a `RegistryDeclaration`.
 - The id form is canonical, and matching compares canonical forms. Store a reference in id or
   verbose form, which survive a rename; a name path does not.
-- `toDocumentId` turns a stored reference into a `DocumentId` with no lookup. `resolve` is for
+- `DocumentIdentities.from` turns a stored reference into a `DocumentId` with no lookup. `resolve` is for
   names, and each level resolves at its own: a document's address goes to `document.resolve`. An
   ambiguous name does not resolve.
 - Each level's contract extends `RegistryCatalogContract`
@@ -910,7 +910,7 @@ const Media = new DocumentStore(new IndexedDbDocumentProvider('MEDIA_DB_NAME'), 
 
 ```typescript
 const manual = await store.document.resolve('manuals/pumps/install.pdf')
-const link = await store.document.link(toDocumentId(reference))
+const link = await store.document.link(DocumentIdentities.from(reference))
 ```
 
 ## 11. Runtime Configuration
@@ -1288,12 +1288,12 @@ void bootstrap(
 
 ### 16.3 State
 
-| Concern                                                     | Mechanism               |
-| ----------------------------------------------------------- | ----------------------- |
-| local, transient UI state (inputs, open/close, hover)       | Solid signals           |
-| shared cross-component state (session, preferences, layout) | a reactive store module |
-| server data                                                 | TanStack Query          |
-| shared, read-mostly server data (catalogs)                  | a query state module    |
+| Concern                                                     | Mechanism                                                          |
+| ----------------------------------------------------------- | ------------------------------------------------------------------ |
+| local, transient UI state (inputs, open/close, hover)       | Solid signals                                                      |
+| shared cross-component state (session, preferences, layout) | a reactive store module                                            |
+| server data a session reads whole (catalogs)                | a reactive store module, served by the session coordinator (§16.4) |
+| other server data                                           | TanStack Query                                                     |
 
 **Reactive store module.** Export one namespace object. Keep `createStore`, setters, and signals
 module-private; expose `store` for reads and intent-named mutations (`setAuth`, not
@@ -1308,39 +1308,6 @@ const setField = (field: number) => setThingStore({ field })
 const clear = () => setThingStore({ field: 1971 })
 
 export const ThingState = { store: thingStore, setField, clear }
-```
-
-**Query state module.** Export one hook, `use{Name}(): {Name}State`. Keep the query key, the loader,
-and any derived index module-private; consumers never import TanStack Query. The state exposes
-intent-named reads plus `ready()` (loaded, distinguishing loading from empty), `failed()`, and
-`refresh()`. The hook is called inside the component tree, where bootstrap provides the
-`QueryClient`, and every caller shares one cached query.
-
-```typescript
-export type CountriesState = {
-  ready: () => boolean
-  failed: () => boolean
-  label: (code: string) => string
-  refresh: () => Promise<void>
-}
-
-const COUNTRIES_QUERY_KEY = ['countries'] as const
-
-export const useCountries = (): CountriesState => {
-  const client = useQueryClient()
-  const query = createQuery(() => ({
-    queryKey: COUNTRIES_QUERY_KEY,
-    queryFn: loadCountries,
-    staleTime: Infinity
-  }))
-  const countries = (): readonly Country[] => query.data ?? []
-  return {
-    ready: () => query.isSuccess,
-    failed: () => query.isError,
-    label: code => countries().find(country => country.code === code)?.label ?? code,
-    refresh: () => client.invalidateQueries({ queryKey: COUNTRIES_QUERY_KEY })
-  }
-}
 ```
 
 - A state module never imports a JSX module, directly or through its runtime dependencies, so state
@@ -1363,16 +1330,22 @@ belongs to the application. The application supplies a session coordinator, and 
   the session's lifetime. `Routes.application(shells, coordinator)` assembles the two.
 - Components read `SessionState.store`, never the auth provider. `AuthGuard` renders authenticated
   content only once the session is prepared.
-- An application that needs further reactive session data defines its own reactive store modules.
+- **Session services.** Data a session reads whole, such as catalogs, is a reactive store module
+  that is also a `SessionServiceContract` (`init(): Promise<void>`, `clear(): void`), declared in
+  `@ux/shell/runtime/session-contracts.ts`. The coordinator initializes each service after
+  preparing the user and before marking the session ready, and clears each with the session; a
+  rejection leaves the session unprepared. The application declares its services where it composes
+  the coordinator.
 - Logout goes through the generic `logout(auth)`; an application wraps it to clear its own state.
 
 ```typescript
 export const SessionCoordinator: SessionCoordinatorContract = {
   init() {
-    // Subscribe to authentication; on sign-in, check eligibility, then SessionState.setReady(user)
+    // Subscribe to authentication; on sign-in, check eligibility, initialize each session
+    // service, then SessionState.setReady(user)
   },
   clear() {
-    // Drop the prepared user and the subscription
+    // Clear each session service, then drop the prepared user and the subscription
   }
 }
 ```
@@ -1601,11 +1574,13 @@ Routes.sheet('/documents', DocumentsDialog)
 
 ```text
 source/tests/
-  cases/                      <- test files: {subject}-test.ts
+  cases/                      <- test files: {subject}-test.ts; browser scenarios: {surface}-ui-test.ts
   fixtures/
     samples.ts                <- barrel export for all fixtures
     {abstraction}-samples.ts  <- named constants producing valid domain objects
     fixtures-test.ts          <- fixture integrity checks
+    memory-backend.ts         <- in-memory Supabase: REST tables and auth, seeded from samples
+    ui-harness.ts             <- serves an application to Chromium over the memory backend
 ```
 
 - Test files live in `source/tests/cases/`, named `{subject}-test.ts`, where the subject is what the
@@ -1614,6 +1589,15 @@ source/tests/
 - `fixtures-test.ts` — validates fixture integrity: Id format, required fields, association linkage. If a fixture fails here the domain types have drifted.
 - Tests exercise the public contract of each layer, not implementation details.
 - Each abstraction's adapter must have a round-trip test: `toAbstraction(fromAbstraction(obj))` round-trips cleanly.
+- **Browser scenarios** drive an application in Chromium through `ui-harness.ts`. A scenario file is
+  `{surface}-ui-test.ts`, named for the surface it drives. The harness serves the application's
+  source through Vite with a test environment, routes its Supabase calls to `memory-backend.ts`, and
+  signs in there; a scenario needs no stage, network, or secrets.
+- **Scenarios always run** under `deno task test`; none is opt-in.
+- **Scenarios assert behavior, never paint:** what a user perceives and does, through roles and
+  accessible names: shown, enabled, open, selected, on top. A scenario never reads a computed color,
+  border, shadow, or opacity.
+- Tests that fake the backend use `memory-backend.ts`; none builds its own.
 
 ## 19. DevOps and Guards
 
@@ -1656,6 +1640,8 @@ Each published version supersedes the one before it. Versions below 1.0 were nev
 
 | Version | Published           | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.24    | 2026 December 5th   | §18: browser scenarios. A scenario file is `cases/{surface}-ui-test.ts`; it drives an application in Chromium through `fixtures/ui-harness.ts`, which serves source through Vite and routes Supabase to `fixtures/memory-backend.ts`, with no stage, network, or secrets. Scenarios always run under `deno task test` and assert behavior, never paint. Tests that fake the backend share `memory-backend.ts`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| 1.23    | 2026 December 3rd   | §16.3: state is chosen by lifetime; server data a session reads whole, such as catalogs, is a reactive store module served by the session coordinator, and the query state module is withdrawn. §16.4: session services (`SessionServiceContract`), initialized before the session is ready and cleared with it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | 1.22    | 2026 November 28th  | §10.8: the shared level operations name `update`, as `RegistryCatalogContract` does, not rename.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | 1.21    | 2026 November 27th  | §10.8: an address is a Registry path (`registry-grammar.ts`), whose segment may carry both its id and its name (`id:{id}:{name}`); the id form is canonical and matching compares canonical forms; a reference is stored in id or verbose form, never as a name path; `toDocumentId` replaces `DocumentAddresses.id`; each level's contract extends `RegistryCatalogContract`; a level fixed in code is a `RegistryDeclaration`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | 1.20    | 2026 November 14th  | New §4.4 Subject and kind, family and role: a finished thing is named subject then kind, `Dialog` included; a piece built with is named family then role, and a family has siblings; folder layout is the leaf guard's. §16.1 and §17.7 name the About and sheet examples by that rule, and §17.7's example no longer cites application code.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
